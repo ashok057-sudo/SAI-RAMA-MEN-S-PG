@@ -1,0 +1,385 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Hostel Vacancy App — Color Edition</title>
+  <style>
+    :root{
+      --bg:#0f172a; /* slate-900 */
+      --panel:#0b1220; /* deeper slate */
+      --card:#0b1220;
+      --text:#e5e7eb; /* gray-200 */
+      --muted:#94a3b8; /* slate-400 */
+      --primary:#60a5fa; /* blue-400 */
+      --accent:#a78bfa; /* violet-400 */
+      --green:#22c55e; --red:#ef4444; --amber:#f59e0b;
+      --border:#1e293b; /* slate-800 */
+    }
+    *{box-sizing:border-box}
+    body{margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif; color:var(--text); background:radial-gradient(1000px 400px at 10% 10%, #111827 0%, #0f172a 30%, #0b1220 100%)}
+    header{background:linear-gradient(90deg, rgba(96,165,250,.25), rgba(167,139,250,.25)); border-bottom:1px solid var(--border); padding:16px; position:sticky; top:0; z-index:20; backdrop-filter: blur(6px)}
+    header h1{margin:0; font-size:20px}
+    .summary{color:var(--muted); font-size:13px}
+    .container{padding:16px}
+    .grid{display:grid; grid-template-columns:1fr; gap:16px}
+    @media(min-width:1000px){.grid{grid-template-columns:320px 1fr}}
+    .card{background:linear-gradient(180deg, rgba(30,41,59,.7), rgba(2,6,23,.6)); border:1px solid var(--border); border-radius:16px; padding:16px; box-shadow:0 10px 30px rgba(0,0,0,.35)}
+    .card h3{margin:0 0 8px 0; font-size:16px}
+    .row{display:flex; gap:10px; align-items:center; flex-wrap:wrap}
+    label{font-size:13px; color:var(--muted)}
+    input, select, button, textarea{font:inherit; padding:10px 12px; border-radius:10px; border:1px solid var(--border); background:#0b1220; color:var(--text)}
+    input::placeholder{color:#64748b}
+    button{cursor:pointer}
+    .btn-primary{background:linear-gradient(90deg,#60a5fa,#a78bfa); color:#0b1220; border-color:transparent; font-weight:600}
+    .btn-outline{background:transparent; color:#60a5fa; border-color:#334155}
+    .badge{display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:999px; font-size:12px; border:1px solid #334155}
+    .status-Vacant{color:#22c55e; border-color:#14532d; background:rgba(34,197,94,.08)}
+    .status-Occupied{color:#ef4444; border-color:#7f1d1d; background:rgba(239,68,68,.08)}
+    .status-Reserved{color:#f59e0b; border-color:#78350f; background:rgba(245,158,11,.08)}
+
+    /* Room card */
+    .room{border:1px solid var(--border); border-radius:16px; padding:12px; margin:12px 0; background:linear-gradient(180deg, rgba(2,6,23,.3), rgba(2,6,23,.6))}
+    .roomHeader{display:flex; justify-content:space-between; align-items:center; margin-bottom:8px}
+    .roomTitle{font-weight:700}
+    .roomBadge{padding:4px 10px; border-radius:999px; font-size:12px; border:1px solid #334155}
+    .roomVac{color:var(--green); background:rgba(34,197,94,.1); border-color:#14532d}
+    .roomFull{color:var(--red); background:rgba(239,68,68,.1); border-color:#7f1d1d}
+
+    /* Bed tile */
+    .bedsWrap{display:flex; flex-wrap:wrap; gap:10px}
+    .bed{flex:0 0 220px; background:linear-gradient(180deg, rgba(30,41,59,.5), rgba(2,6,23,.6)); border:1px solid var(--border); border-radius:14px; padding:10px}
+    .bedHeader{display:flex; justify-content:space-between; align-items:center}
+    .bedTitle{font-weight:600}
+    .bedIcon{width:28px; height:28px}
+    .bedVac{filter: drop-shadow(0 0 6px rgba(34,197,94,.45));}
+    .bedOcc{filter: drop-shadow(0 0 6px rgba(239,68,68,.45));}
+    .bedRes{filter: drop-shadow(0 0 6px rgba(245,158,11,.45));}
+    .sub{color:var(--muted); font-size:12px}
+    .legend{display:flex; gap:12px; align-items:center; font-size:12px; color:var(--muted)}
+    .legend span{display:inline-flex; align-items:center; gap:6px}
+  </style>
+</head>
+<body>
+<header>
+  <div class="row" style="justify-content:space-between; align-items:center">
+    <div>
+      <h1>🏨Hostel Vacancy & Occupancy</h1>
+      <div class="summary" id="summaryLine">Loading…</div>
+    </div>
+    <div class="row">
+      <button class="btn-primary" onclick="showVacancies()">View Vacancies</button>
+      <button class="btn-outline" onclick="exportData()">Export JSON</button>
+      <input type="file" id="fileInput" accept="application/json" onchange="importData(event)" />
+    </div>
+  </div>
+</header>
+<div class="container">
+  <div class="grid">
+    <aside>
+      <div class="card">
+        <h3>🎛️ Filters</h3>
+        <div class="row">
+          <label>Floor</label>
+          <select id="floorFilter" onchange="renderRooms()">
+            <option value="all">All floors</option>
+          </select>
+        </div>
+        <div class="row">
+          <label>Search (room/tenant)</label>
+          <input id="searchBox" type="text" placeholder="101 or name/phone" oninput="renderRooms()" />
+        </div>
+        <div class="row">
+          <label>Show only</label>
+          <select id="statusFilter" onchange="renderRooms()">
+            <option value="all">All</option>
+            <option value="Vacant">Vacant</option>
+            <option value="Occupied">Occupied</option>
+            <option value="Reserved">Reserved</option>
+          </select>
+        </div>
+        <div class="legend" style="margin-top:10px">
+          <span><svg class="bedIcon" viewBox="0 0 24 24"><path fill="#22c55e" d="M3 10V6a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v4h4a3 3 0 0 1 3 3v5h-2v-2H5v2H3v-12Zm2 8h16v-3a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v3Zm9-8V6a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v4h10Z"/></svg> Vacant</span>
+          <span><svg class="bedIcon" viewBox="0 0 24 24"><path fill="#ef4444" d="M3 10V6a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v4h4a3 3 0 0 1 3 3v5h-2v-2H5v2H3v-12Zm2 8h16v-3a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v3Zm9-8V6a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v4h10Z"/></svg> Occupied</span>
+          <span><svg class="bedIcon" viewBox="0 0 24 24"><path fill="#f59e0b" d="M3 10V6a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v4h4a3 3 0 0 1 3 3v5h-2v-2H5v2H3v-12Zm2 8h16v-3a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v3Zm9-8V6a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v4h10Z"/></svg> Reserved</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>⚙️ Settings</h3>
+        <div class="sub">Per‑bed rates by sharing type</div>
+        <div class="row" id="settingsWrap" style="flex-direction:column; gap:8px"></div>
+        <div class="row"><button class="btn-primary" onclick="saveSettings()">Save Settings</button></div>
+      </div>
+
+      <div class="card">
+        <h3>📅 Alerts</h3>
+        <div id="alerts"></div>
+      </div>
+    </aside>
+
+    <main>
+      <div class="card">
+        <h3>🛏️ Rooms & Beds</h3>
+        <div id="roomsContainer"></div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- Modal -->
+<div id="modal" style="position:fixed; inset:0; display:none; background:rgba(2,6,23,.6); backdrop-filter:blur(2px)">
+  <div class="card" style="max-width:720px; margin:40px auto">
+    <div class="row" style="justify-content:space-between">
+      <h3 id="modalTitle">Bed Details</h3>
+      <button class="btn-outline" onclick="closeModal()">✖ Close</button>
+    </div>
+    <div class="row">
+      <label>Status</label>
+      <select id="mStatus">
+        <option>Vacant</option>
+        <option>Occupied</option>
+        <option>Reserved</option>
+      </select>
+      <span id="statusBadge" class="badge">—</span>
+    </div>
+    <div class="row"><label>Occupant Name</label><input id="mName" type="text"/></div>
+    <div class="row"><label>Phone</label><input id="mPhone" type="text"/></div>
+    <div class="row"><label>Check-in</label><input id="mIn" type="date"/></div>
+    <div class="row"><label>Expected Move-out</label><input id="mOut" type="date"/></div>
+    <div class="row"><label>Rent (₹)</label><input id="mRent" type="number"/></div>
+    <div class="row"><label>Deposit (₹)</label><input id="mDep" type="number"/></div>
+    <div class="row"><label>ID Proof</label><input id="mID" type="text"/></div>
+    <div class="row"><label>Company/College</label><input id="mOrg" type="text"/></div>
+    <div class="row"><label>Locker/Key Given</label><input id="mKey" type="text"/></div>
+    <div class="row" style="flex-direction:column; align-items:flex-start"><label>Notes</label><textarea id="mNotes" style="width:100%" rows="3"></textarea></div>
+    <div class="row" style="justify-content:space-between">
+      <a id="waLink" class="btn-outline" target="_blank">Send WhatsApp</a>
+      <div class="row">
+        <button class="btn-outline" onclick="deleteBedData()">Clear</button>
+        <button class="btn-primary" onclick="saveBedData()">Save</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ------------------------
+// Data model & initial layout
+// ------------------------
+const DEFAULT_SETTINGS = {
+  "2-sharing": {rent: 9000, deposit: 5000},
+  "3-sharing": {rent: 7500, deposit: 5000},
+  "4-sharing": {rent: 6500, deposit: 5000},
+  "5-sharing": {rent: 6000, deposit: 5000},
+};
+
+function genRooms(){
+  const rooms = [];
+  // Ground floor
+  rooms.push({floor:0, room:"G1", capacity:5, type:"5-sharing"});
+  // 1st floor
+  [["101",3],["102",4],["103",5],["104",4],["105",4],["106",4]].forEach(([rn,cap])=>{
+    rooms.push({floor:1, room:rn, capacity:cap, type:`${cap}-sharing`});
+  });
+  // 2nd floor
+  [["201",4],["202",4],["203",2],["204",2],["205",3],["206",4],["207",4],["208",3]].forEach(([rn,cap])=>{
+    rooms.push({floor:2, room:rn, capacity:cap, type:`${cap}-sharing`});
+  });
+  // 3rd-5th same as 2nd
+  [3,4,5].forEach(fl=>{
+    [["01",4],["02",4],["03",2],["04",2],["05",3],["06",4],["07",4],["08",3]].forEach(([suf,cap])=>{
+      rooms.push({floor:fl, room:`${fl}${suf}`, capacity:cap, type:`${cap}-sharing`});
+    });
+  });
+  // 6th floor
+  [["601",5],["602",4],["603",4],["604",4],["605",4]].forEach(([rn,cap])=>{
+    rooms.push({floor:6, room:rn, capacity:cap, type:`${cap}-sharing`});
+  });
+  return rooms;
+}
+
+function genBeds(){
+  const beds = [];
+  const rooms = genRooms();
+  rooms.forEach(r=>{
+    for(let i=1;i<=r.capacity;i++){
+      beds.push({
+        floor:r.floor, room:r.room, bed:`${r.room}-${i}`, type:r.type,
+        status:"Vacant", name:"", phone:"", checkin:"", moveout:"",
+        rent: DEFAULT_SETTINGS[r.type]?.rent || "",
+        deposit: DEFAULT_SETTINGS[r.type]?.deposit || "",
+        id:"", org:"", key:"", notes:""
+      });
+    }
+  });
+  return beds;
+}
+
+// Persistence
+const KEY = "hostelColorAppV1";
+function load(){
+  const raw = localStorage.getItem(KEY);
+  if(!raw){ const data = { settings: DEFAULT_SETTINGS, beds: genBeds() }; localStorage.setItem(KEY, JSON.stringify(data)); return data; }
+  try{ return JSON.parse(raw); }catch(e){ return { settings: DEFAULT_SETTINGS, beds: genBeds() } }
+}
+function save(data){ localStorage.setItem(KEY, JSON.stringify(data)); }
+let DATA = load();
+
+// UI helpers
+function shortDate(d){ if(!d) return "—"; return d; }
+function statusClass(st){ return st==="Vacant"?"bedVac":(st==="Occupied"?"bedOcc":"bedRes"); }
+function statusBadge(st){ const cls = st==="Vacant"?"status-Vacant":(st==="Occupied"?"status-Occupied":"status-Reserved"); return `<span class=\"badge ${cls}\">${st}</span>`; }
+
+function bedSVG(st){
+  const color = st==="Vacant"?"#22c55e":(st==="Occupied"?"#ef4444":"#f59e0b");
+  return `<svg class=\"bedIcon ${statusClass(st)}\" viewBox=\"0 0 24 24\"><path fill=\"${color}\" d=\"M3 10V6a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v4h4a3 3 0 0 1 3 3v5h-2v-2H5v2H3v-12Zm2 8h16v-3a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v3Zm9-8V6a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v4h10Z\"/></svg>`;
+}
+
+// Summary & alerts
+function refreshSummary(){
+  const b = DATA.beds;
+  const occ = b.filter(x=>x.status==="Occupied").length;
+  const vac = b.filter(x=>x.status==="Vacant").length;
+  const res = b.filter(x=>x.status==="Reserved").length;
+  const total = b.length;
+  const occPct = total? Math.round((occ/total)*100):0;
+  document.getElementById("summaryLine").textContent = `Total ${total} • Occupied ${occ} (${occPct}%) • Vacant ${vac} • Reserved ${res}`;
+
+  // Alerts: move-outs in next 7/15 days
+  const today = new Date();
+  const inDays = (n)=>{ const d=new Date(today); d.setDate(d.getDate()+n); return d; };
+  function parse(d){ if(!d) return null; const x=new Date(d); return isNaN(x)?null:x; }
+  const soon7 = b.filter(x=>x.status==="Occupied").filter(x=>{ const mo=parse(x.moveout); return mo && mo>=today && mo<inDays(7); }).length;
+  const soon15 = b.filter(x=>x.status==="Occupied").filter(x=>{ const mo=parse(x.moveout); return mo && mo>=today && mo<inDays(15); }).length;
+  const alerts = document.getElementById("alerts");
+  alerts.innerHTML = `<div class=\"badge status-Reserved\">Next 7 days move-outs: <strong>${soon7}</strong></div>`+
+                     `<div class=\"badge status-Reserved\" style=\"margin-top:6px\">Next 15 days move-outs: <strong>${soon15}</strong></div>`;
+}
+
+// Filters
+function initFilters(){
+  const floors = [...new Set(genRooms().map(r=>r.floor))].sort((a,b)=>a-b);
+  const sel = document.getElementById("floorFilter");
+  floors.forEach(f=>{ const opt = document.createElement("option"); opt.value = String(f); opt.textContent = f===0?"Ground (0)":String(f); sel.appendChild(opt); });
+}
+
+function renderRooms(){
+  refreshSummary();
+  const cont = document.getElementById("roomsContainer"); cont.innerHTML = "";
+  const q = document.getElementById("searchBox").value.trim().toLowerCase();
+  const fl = document.getElementById("floorFilter").value;
+  const sf = document.getElementById("statusFilter").value;
+  const byRoom = {};
+  DATA.beds.forEach(b=>{
+    if(fl!="all" && String(b.floor)!=fl) return;
+    if(sf!="all" && b.status!=sf) return;
+    const blob = `${b.room} ${b.name} ${b.phone}`.toLowerCase();
+    if(q && !blob.includes(q)) return;
+    if(!byRoom[b.room]) byRoom[b.room] = {type:b.type, floor:b.floor, beds:[]};
+    byRoom[b.room].beds.push(b);
+  });
+  const rooms = Object.keys(byRoom).sort();
+  if(rooms.length==0){ cont.innerHTML = '<div class="badge">No beds match filters.</div>'; return; }
+  rooms.forEach(rn=>{
+    const room = byRoom[rn];
+    const div = document.createElement("div"); div.className = "room";
+    const vacCount = room.beds.filter(b=>b.status==="Vacant").length;
+    const isFull = vacCount===0;
+    const badgeCls = isFull?"roomFull":"roomVac";
+    div.innerHTML = `<div class=\"roomHeader\">`+
+      `<div class=\"roomTitle\">Room ${rn} • ${room.type} • Floor ${room.floor}</div>`+
+      `<div class=\"roomBadge ${badgeCls}\">${isFull?"Full (Red)":"Vacancy (Green): "+vacCount+" / "+room.beds.length}</div>`+
+      `</div>`;
+    const bedsWrap = document.createElement("div"); bedsWrap.className = "bedsWrap";
+    room.beds.forEach(b=>{
+      const bed = document.createElement("div"); bed.className = "bed";
+      bed.innerHTML = `
+        <div class=\"bedHeader\"><div class=\"bedTitle\">${b.bed}</div> ${bedSVG(b.status)}</div>
+        <div class=\"sub\">${b.name?b.name:"—"} ${b.phone?"("+b.phone+")":""}</div>
+        <div class=\"sub\">Check-in: ${shortDate(b.checkin)} • Move-out: ${shortDate(b.moveout)}</div>
+        <div class=\"sub\">Rent ₹${b.rent||""} • Dep ₹${b.deposit||""}</div>
+        <div class=\"row\"><button class=\"btn-outline\" onclick='openModal("${b.bed}")'>Edit</button></div>
+      `;
+      bedsWrap.appendChild(bed);
+    });
+    div.appendChild(bedsWrap);
+    cont.appendChild(div);
+  });
+}
+
+// Settings UI
+function renderSettings(){
+  const wrap = document.getElementById("settingsWrap"); wrap.innerHTML = "";
+  ["2-sharing","3-sharing","4-sharing","5-sharing"].forEach(t=>{
+    const row = document.createElement("div"); row.className = "row"; row.style.justifyContent = "space-between"; row.style.width = "100%";
+    row.innerHTML = `<div class=\"badge\">${t}</div>`+
+      `<input type=\"number\" value=\"${(DATA.settings[t]||{}).rent||""}\" data-key=\"${t}\" data-field=\"rent\" placeholder=\"Rent\" />`+
+      `<input type=\"number\" value=\"${(DATA.settings[t]||{}).deposit||""}\" data-key=\"${t}\" data-field=\"deposit\" placeholder=\"Deposit\" />`;
+    wrap.appendChild(row);
+  });
+}
+function saveSettings(){
+  document.querySelectorAll('#settingsWrap input').forEach(inp=>{
+    const key = inp.getAttribute('data-key'); const field = inp.getAttribute('data-field');
+    const val = Number(inp.value)||""; DATA.settings[key] = DATA.settings[key]||{}; DATA.settings[key][field]=val;
+  });
+  // apply to beds
+  DATA.beds.forEach(b=>{ const s = DATA.settings[b.type]; if(s){ b.rent = s.rent; b.deposit = s.deposit; } });
+  save(DATA); renderRooms(); alert('Settings saved');
+}
+
+// Modal logic
+let CURRENT_BED_ID = null;
+function openModal(bedId){
+  CURRENT_BED_ID = bedId;
+  const b = DATA.beds.find(x=>x.bed===bedId);
+  document.getElementById('modalTitle').textContent = `Edit ${b.bed} • ${b.room} (${b.type})`;
+  document.getElementById('mStatus').value = b.status;
+  document.getElementById('statusBadge').className = 'badge '+(b.status==='Vacant'?'status-Vacant':(b.status==='Occupied'?'status-Occupied':'status-Reserved'));
+  document.getElementById('statusBadge').textContent = b.status;
+  document.getElementById('mName').value = b.name;
+  document.getElementById('mPhone').value = b.phone;
+  document.getElementById('mIn').value = b.checkin;
+  document.getElementById('mOut').value = b.moveout;
+  document.getElementById('mRent').value = b.rent;
+  document.getElementById('mDep').value = b.deposit;
+  document.getElementById('mID').value = b.id;
+  document.getElementById('mOrg').value = b.org;
+  document.getElementById('mKey').value = b.key;
+  document.getElementById('mNotes').value = b.notes;
+  const wa = document.getElementById('waLink'); wa.href = `https://wa.me/${b.phone?b.phone:''}?text=${encodeURIComponent('Hello '+(b.name||'')+' — your monthly rent is ₹'+(b.rent||'')+'.')}`;
+  document.getElementById('modal').style.display = 'block';
+}
+function closeModal(){ document.getElementById('modal').style.display = 'none'; }
+function saveBedData(){
+  const b = DATA.beds.find(x=>x.bed===CURRENT_BED_ID);
+  b.status = document.getElementById('mStatus').value;
+  b.name = document.getElementById('mName').value;
+  b.phone = document.getElementById('mPhone').value;
+  b.checkin = document.getElementById('mIn').value;
+  b.moveout = document.getElementById('mOut').value;
+  b.rent = document.getElementById('mRent').value? Number(document.getElementById('mRent').value):"";
+  b.deposit = document.getElementById('mDep').value? Number(document.getElementById('mDep').value):"";
+  b.id = document.getElementById('mID').value; b.org = document.getElementById('mOrg').value; b.key = document.getElementById('mKey').value; b.notes = document.getElementById('mNotes').value;
+  save(DATA); closeModal(); renderRooms();
+}
+function deleteBedData(){
+  const b = DATA.beds.find(x=>x.bed===CURRENT_BED_ID);
+  b.status = 'Vacant'; b.name=''; b.phone=''; b.checkin=''; b.moveout=''; b.notes=''; b.id=''; b.org=''; b.key='';
+  save(DATA); closeModal(); renderRooms();
+}
+
+// Vacancies view
+function showVacancies(){ document.getElementById('statusFilter').value = 'Vacant'; renderRooms(); }
+
+// Export/Import
+function exportData(){ const a = document.createElement('a'); const blob = new Blob([JSON.stringify(DATA,null,2)], {type:'application/json'}); a.href = URL.createObjectURL(blob); a.download = 'hostel_data_'+new Date().toISOString().slice(0,10)+'.json'; a.click(); }
+function importData(evt){ const file = evt.target.files[0]; if(!file) return; const reader = new FileReader(); reader.onload = e=>{ try{ const obj = JSON.parse(e.target.result); if(obj.beds && obj.settings){ DATA = obj; save(DATA); renderSettings(); renderRooms(); alert('Data imported'); } else { alert('Invalid file'); } } catch(err){ alert('Could not read file'); } }; reader.readAsText(file); }
+
+// Init
+initFilters(); renderSettings(); renderRooms();
+</script>
+</body>
+</html>
